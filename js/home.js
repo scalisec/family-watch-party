@@ -1,5 +1,5 @@
 import { liveBarnLink } from './livebarn-tab.js';
-import { pcFoldersSupported, pcRootName, choosePcRoot, makeGameFolders } from './pc-folders.js';
+import { pcFoldersSupported, pcTeamFolderName, teamsWithFolders, makeGameFolders } from './pc-folders.js';
 import { TEAMS, DATA_BASE } from './config.js';
 import { videoStatus, splitGames, summarize, dayLabel, timeLabel } from './games.js';
 import { downloadedIds, gameSummary, totals } from './library.js';
@@ -50,17 +50,19 @@ async function makeFolders() {
   const btn = $('makeFolders');
   btn.disabled = true;
   try {
-    if (!(await pcRootName())) {
-      toast('Pick where the game folders go, for example your Downloads folder. A Family Hockey folder is made inside it.', 7000);
-      if (!(await choosePcRoot())) return;
+    const named = [];
+    for (const t of teamsWithFolders()) if (await pcTeamFolderName(t.key)) named.push(t.kid);
+    if (!named.length) {
+      toast('First pick each kid\'s team folder on this PC (for example Desktop › U10 Bulldogs Blue) in Settings › Downloads from LiveBarn.', 9000);
+      location.href = 'settings.html#pcFolders';
+      return;
     }
-    const games = state.toFolder || [];
-    const out = await makeGameFolders(games);
-    if (!out) { toast('Chrome needs permission to make folders there. Press the button again and choose Allow (or pick the folder again in Settings).', 8000); return; }
-    const note = `${out.made ? `Made ${out.made} game folder${out.made === 1 ? '' : 's'}` : 'All the folders were already there'}${out.made && out.existed ? ` (${out.existed} already there)` : ''} in ${out.root} on this PC, for the played games not yet in Drive. In LiveBarn's save window, open the game's folder and save there.`;
+    const out = await makeGameFolders(state.toFolder || [], games());
+    const parts = [out.made ? `Made ${out.made} game folder${out.made === 1 ? '' : 's'}` : 'No new folders needed', out.existed ? `${out.existed} already there` : ''].filter(Boolean).join(' · ');
+    const note = `${parts}, for the played games not yet in Drive.${out.missing.length ? ` No folder for ${out.missing.join(' and ')}: pick it in Settings (or allow editing when Chrome asks).` : ''}`;
     $('foldersNote').textContent = note;
     $('foldersNote').hidden = false;
-    toast(note, 7000);
+    toast(note, 8000);
   } catch (e) {
     toast(`Couldn't make the folders: ${e.message}`, 8000);
   } finally { btn.disabled = false; }

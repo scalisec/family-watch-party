@@ -1,16 +1,23 @@
-// Game folders on this PC (0.16): the same layout as in Drive, made in a folder you pick once, so LiveBarn downloads
-// can be saved straight into the right game's folder.
-//   <picked folder>/Family Hockey/<kid>/<season team>/<date opponent>/
+// Game folders on this PC (0.16.1): made inside each kid's own team folder (picked once in Settings), named the way
+// Cristian already names them, and never duplicating a folder that's already there:
+//   <team folder>/2026-11-29 - Bulldogs vs. Waterloo Wolves
+//   <team folder>/Milton Early Bird - September 18, 2026/2026-09-18 - Bulldogs vs. Halton Hills Thunder
+// An existing folder counts as the game's when its name starts with the game's date and mentions the opponent (any
+// spelling of the last word, e.g. "Rangers"); a tournament folder counts when it names the tournament or its first day.
 // Chrome (and Edge) on a computer only: it uses the browser's folder access, which asks before it can write.
 import { TEAMS } from './config.js';
-import { folderPath, ROOT_FOLDER } from './library.js';
+import { shortTournament, safeName } from './library.js';
+import { readSaved, save } from './ui.js';
 
 const DB = 'fwp-pc';
 const STORE = 'handles';
-const KEY = 'gamesRoot';
+const rootKey = (teamKey) => `team:${teamKey}`;
+const DEFAULT_LABEL = { lucas: 'Bulldogs', grace: 'Barracudas' };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export const pcFoldersSupported = () => typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
 
+// ---------- the picked folders, kept in this browser ----------
 function idb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB, 1);
@@ -19,97 +26,157 @@ function idb() {
     req.onerror = () => reject(req.error);
   });
 }
-let memo = null;   // this session's copy (also used if the browser can't keep it)
-async function getSaved() {
-  if (memo) return memo;
+const memo = new Map();   // this session's copies (also used if the browser can't keep them)
+async function getSaved(key) {
+  if (memo.has(key)) return memo.get(key);
   try {
     const db = await idb();
     return await new Promise((resolve) => {
-      const r = db.transaction(STORE).objectStore(STORE).get(KEY);
+      const r = db.transaction(STORE).objectStore(STORE).get(key);
       r.onsuccess = () => resolve(r.result || null);
       r.onerror = () => resolve(null);
     });
   } catch { return null; }
 }
-async function setSaved(handle) {
-  memo = handle;
-  try { await keep(handle); } catch { /* kept for this session only */ }
-}
-async function keep(handle) {
-  const db = await idb();
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite');
-    if (handle) tx.objectStore(STORE).put(handle, KEY); else tx.objectStore(STORE).delete(KEY);
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-/** The picked folder's name, or '' when none is picked yet. */
-export async function pcRootName() { const h = await getSaved(); return h ? h.name : ''; }
-
-/** Ask for a folder (in Downloads at first). Returns its name, or '' if the person cancelled. */
-export async function choosePcRoot() {
+async function setSaved(key, handle) {
+  if (handle) memo.set(key, handle); else memo.delete(key);
   try {
-    const h = await window.showDirectoryPicker({ id: 'fwp-games', mode: 'readwrite', startIn: 'downloads' });
-    await setSaved(h);
+    const db = await idb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      if (handle) tx.objectStore(STORE).put(handle, key); else tx.objectStore(STORE).delete(key);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch { /* kept for this session only */ }
+}
+
+export const teamsWithFolders = () => TEAMS.filter((t) => t.kid);
+export async function pcTeamFolderName(teamKey) { const h = await getSaved(rootKey(teamKey)); return h ? h.name : ''; }
+export async function choosePcTeamFolder(teamKey) {
+  try {
+    const h = await window.showDirectoryPicker({ id: `fwp-${teamKey}`, mode: 'readwrite', startIn: 'desktop' });
+    await setSaved(rootKey(teamKey), h);
     return h.name;
   } catch (e) {
     if (e.name === 'AbortError') return '';
     throw e;
   }
 }
+export async function forgetPcTeamFolder(teamKey) { await setSaved(rootKey(teamKey), null); }
 
-export async function forgetPcRoot() { await setSaved(null); }
+/** The team's name in folder names: "Bulldogs" in "2026-11-29 - Bulldogs vs. Waterloo Wolves". */
+export function folderLabel(teamKey) { return String(readSaved(`fwp.pcLabel.${teamKey}`, DEFAULT_LABEL[teamKey] || '') || '').trim() || DEFAULT_LABEL[teamKey] || 'Us'; }
+export function setFolderLabel(teamKey, label) { save(`fwp.pcLabel.${teamKey}`, String(label || '').trim()); }
 
-/** The folder the games go in: the picked folder itself if it's called "Family Hockey", else Family Hockey inside it. */
-async function familyHockey(ask) {
-  const h = await getSaved();
+async function teamFolder(teamKey, ask) {
+  const h = await getSaved(rootKey(teamKey));
   if (!h) return null;
   const opts = { mode: 'readwrite' };
   let perm = await h.queryPermission(opts);
   if (perm !== 'granted' && ask) perm = await h.requestPermission(opts);   // needs a click
-  if (perm !== 'granted') return null;
-  return h.name === ROOT_FOLDER ? h : h.getDirectoryHandle(ROOT_FOLDER, { create: true });
+  return perm === 'granted' ? h : null;
 }
 
-/** The PC path of a game's folder, below the picked folder: ['Lucas', '2026-27 U10BB Bulldogs Blue', '2026-11-20 vs …']. */
-export function pcPath(game) {
-  const team = TEAMS.find((t) => t.key === game.teamKey);
-  return team ? folderPath(game, team, 'full').slice(1, 4) : null;
+// ---------- names ----------
+export function longDate(iso) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  return `${MONTHS[m - 1]} ${d}, ${y}`;
+}
+export function gameFolder(game, label) {
+  return safeName(`${game.date} - ${label} ${game.isHome === false ? '@' : 'vs.'} ${game.opponent || 'TBD'}`);
+}
+export function tournamentFolder(game, firstDay) {
+  return safeName(`${shortTournament(game.tournament)} - ${longDate(firstDay || game.date)}`);
+}
+
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const GENERIC = new Set(['tournament', 'tourney', 'cup', 'classic', 'the', 'and', 'invitational', 'showcase', 'fest', 'hockey', 'u10', 'u11', 'u12', 'u13']);
+const opponentWord = (opp) => norm(opp).split(' ').filter((w) => w.length > 2 && !/^\d+$/.test(w)).pop() || '';
+
+/** Does this existing folder name belong to the game? Same date at the start, and the opponent's last word in it. */
+export function isGameFolder(name, game) {
+  if (!String(name).startsWith(game.date)) return false;
+  const w = opponentWord(game.opponent);
+  return !w || norm(name).split(' ').includes(w);
+}
+/** Is this existing folder the tournament's? Its main words, or its first day written out. */
+export function isTournamentFolder(name, game, firstDay) {
+  if (/^\d{4}-\d{2}-\d{2}/.test(name)) return false;     // a game's folder, not a tournament's
+  const n = norm(name);
+  if (firstDay && (n.includes(norm(longDate(firstDay))) || n.includes(firstDay.replace(/-/g, ' ')))) return true;
+  const words = norm(shortTournament(game.tournament)).split(' ').filter((w) => w.length > 2 && !GENERIC.has(w) && !/^\d+$/.test(w));
+  if (!words.length) return false;
+  const need = Math.min(2, words.length);
+  return words.filter((w) => n.split(' ').includes(w)).length >= need;
+}
+
+async function folderNames(dir) {
+  const out = [];
+  for await (const [name, h] of dir.entries()) if (h.kind === 'directory') out.push(name);
+  return out;
+}
+
+/** The first day of each kid's tournament, from the whole schedule. */
+function firstDays(allGames) {
+  const m = new Map();
+  for (const g of allGames) {
+    if (!g.tournament) continue;
+    const k = `${g.teamKey}|${shortTournament(g.tournament)}`;
+    if (!m.has(k) || g.date < m.get(k)) m.set(k, g.date);
+  }
+  return m;
 }
 
 /**
- * Make the folders for these games (folders already there are left alone). Call from a click: Chrome may ask to allow
- * editing the folder. Returns { made, existed, root } or null when no folder is picked or access was refused.
+ * Make the folders for these games inside each kid's team folder. Call from a click (Chrome may ask to allow editing).
+ * Returns { made, existed, missing: [kid names without a folder picked or allowed] }.
  */
-export async function makeGameFolders(games) {
-  const root = await familyHockey(true);
-  if (!root) return null;
+export async function makeGameFolders(games, allGames = games) {
+  const days = firstDays(allGames);
   let made = 0;
   let existed = 0;
-  for (const g of games) {
-    const path = pcPath(g);
-    if (!path) continue;
-    let dir = root;
-    for (let i = 0; i < path.length; i += 1) {
-      let fresh = false;
-      try { dir = await dir.getDirectoryHandle(path[i]); } catch { dir = await dir.getDirectoryHandle(path[i], { create: true }); fresh = true; }
-      if (i === path.length - 1) { if (fresh) made += 1; else existed += 1; }
+  const missing = [];
+  for (const team of teamsWithFolders()) {
+    const mine = games.filter((g) => g.teamKey === team.key);
+    if (!mine.length) continue;
+    const root = await teamFolder(team.key, true);
+    if (!root) { missing.push(team.kid); continue; }
+    const label = folderLabel(team.key);
+    const top = await folderNames(root);
+    for (const g of mine) {
+      let dir = root;
+      let names = top;
+      if (g.tournament) {
+        const first = days.get(`${team.key}|${shortTournament(g.tournament)}`) || g.date;
+        let tname = top.find((n) => isTournamentFolder(n, g, first));
+        if (!tname) { tname = tournamentFolder(g, first); top.push(tname); }
+        dir = await root.getDirectoryHandle(tname, { create: true });
+        names = await folderNames(dir);
+      }
+      if (names.some((n) => isGameFolder(n, g))) { existed += 1; continue; }
+      const name = gameFolder(g, label);
+      await dir.getDirectoryHandle(name, { create: true });
+      names.push(name);
+      made += 1;
     }
   }
-  const picked = await getSaved();
-  return { made, existed, root: picked && picked.name !== root.name ? `${picked.name} › ${root.name}` : root.name };
+  return { made, existed, missing };
 }
 
-/** A game's folder on this PC, if it exists and access is already allowed (for opening the file picker there). */
-export async function gameFolderHandle(game) {
+/** A game's folder on this PC, if there is one and access is already allowed (to open the file picker there). */
+export async function gameFolderHandle(game, allGames = [game]) {
   try {
-    const root = await familyHockey(false);
-    const path = pcPath(game);
-    if (!root || !path) return null;
+    const root = await teamFolder(game.teamKey, false);
+    if (!root) return null;
     let dir = root;
-    for (const p of path) dir = await dir.getDirectoryHandle(p);
-    return dir;
+    if (game.tournament) {
+      const first = firstDays(allGames).get(`${game.teamKey}|${shortTournament(game.tournament)}`) || game.date;
+      const t = (await folderNames(root)).find((n) => isTournamentFolder(n, game, first));
+      if (!t) return null;
+      dir = await root.getDirectoryHandle(t);
+    }
+    const name = (await folderNames(dir)).find((n) => isGameFolder(n, game));
+    return name ? dir.getDirectoryHandle(name) : null;
   } catch { return null; }
 }

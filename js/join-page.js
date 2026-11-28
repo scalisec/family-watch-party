@@ -574,7 +574,7 @@ async function onConnected() {
 
 function wire() {
   $('pickBtn').addEventListener('click', async () => {
-    const here = state.game ? await gameFolderHandle(state.game) : null;    // opens in the game's folder on this PC, when there is one
+    const here = state.game ? await gameFolderHandle(state.game, state.allGames || [state.game]) : null;    // opens in the game's folder on this PC, when there is one
     const files = await pickVideoFiles($('fileInput'), here);
     if (files.length) pickFiles(files);
   });
@@ -625,6 +625,7 @@ async function start() {
   document.title = `${state.game.opponentLabel} · Family Watch Party`;
   loadMarks();
   renderAll();
+  state.allGames = games;
   state.summary = setupSummary({ game: state.game, team: state.team, allGames: games, record: state.record });
   if ((location.hash === '#download' || location.hash === '#guideCard') && !$('partsCard').hidden) $('partsCard').scrollIntoView({ block: 'start' });
   if (isConnected()) await onConnected();

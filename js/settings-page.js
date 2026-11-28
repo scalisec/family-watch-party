@@ -8,7 +8,7 @@ import { totals } from './library.js';
 import { VERSION, RELEASES, compareVersions, latestVersion, releaseDate } from './version.js';
 import { platform, canPrompt, onInstallChange, promptInstall } from './install.js';
 import { loadLibrary, saveLibrary } from './drive.js';
-import { pcFoldersSupported, pcRootName, choosePcRoot, forgetPcRoot } from './pc-folders.js';
+import { pcFoldersSupported, teamsWithFolders, pcTeamFolderName, choosePcTeamFolder, forgetPcTeamFolder, folderLabel, setFolderLabel } from './pc-folders.js';
 import { cacheRecord } from './data.js';
 import { hasBook, bookState, cached, syncBook, pickBook, pickerReady, forgetBook, kidNumber, rememberKidNumber, bookName, onBookChange } from './game-book.js';
 
@@ -57,16 +57,23 @@ async function onConnected() {
 async function paintPcFolders() {
   if (!pcFoldersSupported()) return;
   $('pcFolders').hidden = false;
-  const name = await pcRootName();
-  $('pcFolderName').textContent = name ? `${name}${name === 'Family Hockey' ? '' : ' › Family Hockey'}` : 'none yet';
-  $('pcFolderPick').textContent = name ? 'Change' : 'Choose folder';
-  $('pcFolderForget').hidden = !name;
+  const rows = [];
+  for (const t of teamsWithFolders()) {
+    const name = await pcTeamFolderName(t.key);
+    const label = h('input', { class: 'kid-number pc-label', type: 'text', id: `pclabel-${t.key}`, value: folderLabel(t.key), maxlength: '40' });
+    label.addEventListener('change', () => { setFolderLabel(t.key, label.value); label.value = folderLabel(t.key); toast(`New ${t.kid} folders will say “${folderLabel(t.key)}”.`); });
+    rows.push(h('li', {},
+      h('span', {},
+        h('strong', {}, `${t.kid} · ${t.label}`),
+        h('span', { class: 'small muted block' }, name ? `Folder on this PC: ${name}` : 'No folder picked yet'),
+        h('label', { class: 'row', for: `pclabel-${t.key}` }, 'Team name in folder names', label),
+        h('span', { class: 'row' },
+          h('button', { class: 'btn btn-small', type: 'button', onclick: async () => { try { const n = await choosePcTeamFolder(t.key); if (n) toast(`${t.kid}'s game folders go in ${n}.`); } catch (e) { toast(e.message, 7000); } paintPcFolders(); } }, name ? 'Change folder' : 'Choose folder'),
+          name ? h('button', { class: 'btn btn-small', type: 'button', onclick: async () => { await forgetPcTeamFolder(t.key); toast('Forgotten. Nothing on your PC was changed.'); paintPcFolders(); } }, 'Forget') : null))));
+  }
+  $('pcFolderList').replaceChildren(...rows);
 }
-function setupPcFolders() {
-  $('pcFolderPick').addEventListener('click', async () => { try { if (await choosePcRoot()) toast('Saved. Game folders go there from now on.'); } catch (e) { toast(e.message, 7000); } paintPcFolders(); });
-  $('pcFolderForget').addEventListener('click', async () => { await forgetPcRoot(); toast('Forgotten. Nothing on your PC was deleted.'); paintPcFolders(); });
-  paintPcFolders();
-}
+function setupPcFolders() { paintPcFolders(); }
 
 function setupTeams() {
   $('teamList').replaceChildren(...TEAMS.map((t) => h('li', {},

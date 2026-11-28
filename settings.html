@@ -22,7 +22,7 @@
       <img class="app-icon" src="icons/logo.svg" alt="" width="40" height="40">
       <span>
         <span class="app-name">Family Watch Party</span>
-        <span class="byline">BY BENCH BOSS LABS · V0.16.0</span>
+        <span class="byline">BY BENCH BOSS LABS · V0.16.1</span>
       </span>
     </a>
     <nav class="main-nav" aria-label="Main">
@@ -80,10 +80,9 @@
 
       <section class="card" aria-labelledby="dl-h">
         <h2 id="dl-h">Downloads from LiveBarn</h2>
-        <div id="pcFolders" class="row" hidden>
-          <span class="grow small"><strong>Game folders on this PC:</strong> <span id="pcFolderName" class="muted">none yet</span>. The Games page's <em>Make game folders on this PC</em> makes a folder per game there (Family Hockey › kid › team › game), the same as in Drive.</span>
-          <button id="pcFolderPick" class="btn btn-small" type="button">Choose folder</button>
-          <button id="pcFolderForget" class="btn btn-small" type="button" hidden>Forget</button>
+        <div id="pcFolders" hidden>
+          <p class="small"><strong>Game folders on this PC.</strong> Pick each kid's team folder (for example Desktop › U10 Bulldogs Blue). The Games page's <em>Make game folders on this PC</em> adds a folder for each new game there, named like yours: <code>2026-11-29 - Bulldogs vs. Waterloo Wolves</code>, and tournament games inside <code>Milton Early Bird - September 18, 2026</code>. Folders already there are recognized and left alone.</p>
+          <ul id="pcFolderList" class="team-list"></ul>
         </div>
         <fieldset class="choice">
           <legend>Where games are kept</legend>
