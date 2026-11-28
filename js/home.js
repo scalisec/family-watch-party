@@ -1,4 +1,5 @@
 import { liveBarnLink } from './livebarn-tab.js';
+import { pcFoldersSupported, pcRootName, choosePcRoot, makeGameFolders } from './pc-folders.js';
 import { TEAMS, DATA_BASE } from './config.js';
 import { videoStatus, splitGames, summarize, dayLabel, timeLabel } from './games.js';
 import { downloadedIds, gameSummary, totals } from './library.js';
@@ -42,6 +43,27 @@ async function toggleList(game) {
     toast(on ? `Added ${game.opponentLabel} (${dayLabel(game.date)}) to your To-download list.` : 'Taken off your To-download list.');
   } catch (err) { toast(`Couldn't save the list: ${err.message}`, 6000); }
   render();
+}
+
+// ---------- game folders on this PC (0.16) ----------
+async function makeFolders() {
+  const btn = $('makeFolders');
+  btn.disabled = true;
+  try {
+    if (!(await pcRootName())) {
+      toast('Pick where the game folders go, for example your Downloads folder. A Family Hockey folder is made inside it.', 7000);
+      if (!(await choosePcRoot())) return;
+    }
+    const games = state.toFolder || [];
+    const out = await makeGameFolders(games);
+    if (!out) { toast('Chrome needs permission to make folders there. Press the button again and choose Allow (or pick the folder again in Settings).', 8000); return; }
+    const note = `${out.made ? `Made ${out.made} game folder${out.made === 1 ? '' : 's'}` : 'All the folders were already there'}${out.made && out.existed ? ` (${out.existed} already there)` : ''} in ${out.root} on this PC, for the played games not yet in Drive. In LiveBarn's save window, open the game's folder and save there.`;
+    $('foldersNote').textContent = note;
+    $('foldersNote').hidden = false;
+    toast(note, 7000);
+  } catch (e) {
+    toast(`Couldn't make the folders: ${e.message}`, 8000);
+  } finally { btn.disabled = false; }
 }
 
 function renderTodo(all) {
@@ -231,6 +253,8 @@ function render() {
   const s = summarize(mine, now, downloaded);
   $('readyValue').textContent = s.ready ? `${s.ready} game${s.ready === 1 ? '' : 's'}` : 'Nothing waiting';
   const ready = mine.filter((g) => ['ready', 'leaves-soon'].includes(videoStatus(g, now, downloaded).key)).sort((a, b) => a.startMs - b.startMs);
+  state.toFolder = all.filter((g) => ['ready', 'leaves-soon', 'no-link'].includes(videoStatus(g, now, downloaded).key));
+  $('makeFolders').hidden = !pcFoldersSupported() || !state.toFolder.length;
   $('nextGuide').hidden = !ready.length;
   if (ready.length) {
     $('nextGuide').href = `join.html?game=${encodeURIComponent(ready[0].id)}#download`;
@@ -270,6 +294,7 @@ async function start() {
   });
   render();
   onBookChange(() => render());
+  $('makeFolders').addEventListener('click', makeFolders);
   try {
     const league = await loadLeague();
     state.league = league.games;

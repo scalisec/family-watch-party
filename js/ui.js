@@ -79,11 +79,11 @@ export function readMeta(file) {
 }
 
 // Opens the file picker in the Downloads folder where the browser allows it; falls back to the plain picker.
-export async function pickVideoFiles(input) {
+export async function pickVideoFiles(input, startIn = null) {
   if (window.showOpenFilePicker) {
     try {
       const handles = await window.showOpenFilePicker({
-        multiple: true, startIn: 'downloads', id: 'fwp-videos',
+        multiple: true, startIn: startIn || 'downloads', ...(startIn ? {} : { id: 'fwp-videos' }),
         types: [{ description: 'Videos', accept: { 'video/mp4': ['.mp4', '.m4v'], 'video/quicktime': ['.mov'] } }],
       });
       return Promise.all(handles.map((x) => x.getFile()));

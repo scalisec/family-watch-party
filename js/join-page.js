@@ -1,6 +1,7 @@
 // A game's page: bring in its files from this PC (or use parts already in Drive), mark puck drop and
 // the final buzzer, and save one full-game file per camera view to Drive. Clips go up as they are.
 import { liveBarnLink } from './livebarn-tab.js';
+import { gameFolderHandle } from './pc-folders.js';
 import { TEAMS } from './config.js';
 import { dayLabel, timeLabel } from './games.js';
 import { partsByView, joinedFile, setMarks, clockSec, alreadyImported, folderPath, scheduleMarks, setToDownload, downloadedIds } from './library.js';
@@ -572,7 +573,11 @@ async function onConnected() {
 }
 
 function wire() {
-  $('pickBtn').addEventListener('click', async () => { const files = await pickVideoFiles($('fileInput')); if (files.length) pickFiles(files); });
+  $('pickBtn').addEventListener('click', async () => {
+    const here = state.game ? await gameFolderHandle(state.game) : null;    // opens in the game's folder on this PC, when there is one
+    const files = await pickVideoFiles($('fileInput'), here);
+    if (files.length) pickFiles(files);
+  });
   const zone = $('dropZone');
   zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('dragging'); });
   zone.addEventListener('dragleave', () => zone.classList.remove('dragging'));

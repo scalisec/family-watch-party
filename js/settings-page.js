@@ -8,6 +8,7 @@ import { totals } from './library.js';
 import { VERSION, RELEASES, compareVersions, latestVersion, releaseDate } from './version.js';
 import { platform, canPrompt, onInstallChange, promptInstall } from './install.js';
 import { loadLibrary, saveLibrary } from './drive.js';
+import { pcFoldersSupported, pcRootName, choosePcRoot, forgetPcRoot } from './pc-folders.js';
 import { cacheRecord } from './data.js';
 import { hasBook, bookState, cached, syncBook, pickBook, pickerReady, forgetBook, kidNumber, rememberKidNumber, bookName, onBookChange } from './game-book.js';
 
@@ -51,6 +52,20 @@ async function onConnected() {
   paintGoogle();
   paintBooks();
   syncBooks();
+}
+
+async function paintPcFolders() {
+  if (!pcFoldersSupported()) return;
+  $('pcFolders').hidden = false;
+  const name = await pcRootName();
+  $('pcFolderName').textContent = name ? `${name}${name === 'Family Hockey' ? '' : ' › Family Hockey'}` : 'none yet';
+  $('pcFolderPick').textContent = name ? 'Change' : 'Choose folder';
+  $('pcFolderForget').hidden = !name;
+}
+function setupPcFolders() {
+  $('pcFolderPick').addEventListener('click', async () => { try { if (await choosePcRoot()) toast('Saved. Game folders go there from now on.'); } catch (e) { toast(e.message, 7000); } paintPcFolders(); });
+  $('pcFolderForget').addEventListener('click', async () => { await forgetPcRoot(); toast('Forgotten. Nothing on your PC was deleted.'); paintPcFolders(); });
+  paintPcFolders();
 }
 
 function setupTeams() {
@@ -213,6 +228,7 @@ function setupVersion() {
 async function start() {
   setupHeader(onConnected);
   setupTeams();
+  setupPcFolders();
   paintBooks();
   onBookChange(paintBooks);
   setupReset();

@@ -1,8 +1,9 @@
 // The app's version and release history (newest first). Keep VERSION, package.json,
 // version.json and each page's byline in step: the tests check they match.
-export const VERSION = '0.15.4';
+export const VERSION = '0.16.0';
 
 export const RELEASES = [
+  { version: '0.16.0', date: '2026-11-28', notes: ['Make game folders on this PC (Games page, Ready to download): one press makes a folder for every played game not yet in Drive, for both kids, laid out like Drive (Family Hockey › kid › team › game). You pick where once; press it again any time, existing folders are left alone.', 'Pick files on a game opens in that game\'s folder on this PC.', 'Settings › Downloads from LiveBarn shows, changes or forgets the folder.'] },
   { version: '0.15.4', date: '2026-11-28', notes: ['The Download from LiveBarn guide card is gone from the game page. Open in LiveBarn and ＋ Add to To-download list are now at the top of the game, next to Change rink.', 'On the Games list, a game ready to download shows Open in LiveBarn and Import files.'] },
   { version: '0.15.3', date: '2026-11-27', notes: ['Joining: LiveBarn parts that differ only in their bitrate notes or encoder settings now join into one full game, still without re-processing.', 'Parts that really can\'t be joined (different picture size or codec) can now be saved to the game\'s Drive folder as they are: Save offers "Save the parts as they are".'] },
   { version: '0.15.2', date: '2026-11-27', notes: ['Files recorded on a different day than the game no longer just warn: the game page shows both days and asks "Yes, use them for this game" or "No, remove them". Save asks too, if you haven\'t answered.'] },
