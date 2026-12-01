@@ -1,8 +1,9 @@
 // The app's version and release history (newest first). Keep VERSION, package.json,
 // version.json and each page's byline in step: the tests check they match.
-export const VERSION = '0.16.2';
+export const VERSION = '0.16.3';
 
 export const RELEASES = [
+  { version: '0.16.3', date: '2026-12-01', notes: ['Create folder on each played game in the Games list (Chrome on the PC): makes just that game\'s folder on this PC, named like yours, or tells you it\'s already there.'] },
   { version: '0.16.2', date: '2026-12-01', notes: ['New "Game folders on this PC" card on the Games page (Chrome on the PC): choose the folder that already holds each kid\'s games, then press Create folders for new games.'] },
   { version: '0.16.1', date: '2026-11-28', notes: ['Game folders on this PC now go in each kid\'s own team folder (picked once in Settings), named like yours: "2026-11-29 - Bulldogs vs. Waterloo Wolves", and tournament games inside "Milton Early Bird - September 18, 2026".', 'Folders you already have are recognized (same date and opponent, your spelling) and left alone, so nothing is duplicated.', 'Settings: the team name used in folder names, for each kid.'] },
   { version: '0.16.0', date: '2026-11-28', notes: ['Make game folders on this PC (Games page, Ready to download): one press makes a folder for every played game not yet in Drive, for both kids, laid out like Drive (Family Hockey › kid › team › game). You pick where once; press it again any time, existing folders are left alone.', 'Pick files on a game opens in that game\'s folder on this PC.', 'Settings › Downloads from LiveBarn shows, changes or forgets the folder.'] },

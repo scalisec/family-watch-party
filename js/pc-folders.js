@@ -130,13 +130,14 @@ function firstDays(allGames) {
 
 /**
  * Make the folders for these games inside each kid's team folder. Call from a click (Chrome may ask to allow editing).
- * Returns { made, existed, missing: [kid names without a folder picked or allowed] }.
+ * Returns { made, existed, missing: [kid names without a folder picked or allowed], folders: [names] }.
  */
 export async function makeGameFolders(games, allGames = games) {
   const days = firstDays(allGames);
   let made = 0;
   let existed = 0;
   const missing = [];
+  const folders = [];   // each game's folder name, new or already there
   for (const team of teamsWithFolders()) {
     const mine = games.filter((g) => g.teamKey === team.key);
     if (!mine.length) continue;
@@ -154,14 +155,22 @@ export async function makeGameFolders(games, allGames = games) {
         dir = await root.getDirectoryHandle(tname, { create: true });
         names = await folderNames(dir);
       }
-      if (names.some((n) => isGameFolder(n, g))) { existed += 1; continue; }
+      const have = names.find((n) => isGameFolder(n, g));
+      if (have) { existed += 1; folders.push(have); continue; }
       const name = gameFolder(g, label);
       await dir.getDirectoryHandle(name, { create: true });
       names.push(name);
+      folders.push(name);
       made += 1;
     }
   }
-  return { made, existed, missing };
+  return { made, existed, missing, folders };
+}
+
+/** Just one game's folder (0.16.3, the Create folder link on a game). Returns { made, name, missing }. */
+export async function makeOneGameFolder(game, allGames = [game]) {
+  const out = await makeGameFolders([game], allGames);
+  return { made: out.made === 1, name: out.folders[0] || '', missing: out.missing.length > 0 };
 }
 
 /** A game's folder on this PC, if there is one and access is already allowed (to open the file picker there). */

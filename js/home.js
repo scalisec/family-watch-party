@@ -1,5 +1,5 @@
 import { liveBarnLink } from './livebarn-tab.js';
-import { pcFoldersSupported, pcTeamFolderName, teamsWithFolders, makeGameFolders, choosePcTeamFolder } from './pc-folders.js';
+import { pcFoldersSupported, pcTeamFolderName, teamsWithFolders, makeGameFolders, makeOneGameFolder, choosePcTeamFolder } from './pc-folders.js';
 import { TEAMS, DATA_BASE } from './config.js';
 import { videoStatus, splitGames, summarize, dayLabel, timeLabel } from './games.js';
 import { downloadedIds, gameSummary, totals } from './library.js';
@@ -85,6 +85,25 @@ async function makeFolders() {
   } finally { paintPcCard(); }
 }
 
+// One game's folder (0.16.3): the Create folder link under a game's buttons.
+async function makeFolderFor(game, btn) {
+  btn.disabled = true;
+  try {
+    const out = await makeOneGameFolder(game, games());
+    if (out.missing) {
+      toast(`Choose ${game.kid}'s folder in Game folders on this PC first (or choose Edit files when Chrome asks).`, 8000);
+      $('pcCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else toast(out.made ? `Created folder: ${out.name}` : `Already there: ${out.name}`, 6000);
+  } catch (e) {
+    toast(`Couldn't create the folder: ${e.message}`, 8000);
+  } finally { btn.disabled = false; paintPcCard(); }
+}
+
+function folderLink(game) {
+  if (!pcFoldersSupported()) return null;   // Chrome or Edge on a computer only
+  return h('button', { type: 'button', class: 'linkish small action-link', title: 'Make this game\'s folder on this PC', onclick: (e) => makeFolderFor(game, e.currentTarget) }, 'Create folder');
+}
+
 function renderTodo(all) {
   const list = toDownloadGames(state.record, all);
   $('todoValue').textContent = list.length ? `${list.length} game${list.length === 1 ? '' : 's'}` : 'Nothing on it';
@@ -132,13 +151,13 @@ function actionFor(game, status) {
       : h('a', { class: 'btn btn-small', href: page }, 'Open');
   }
   if (status.key === 'ready' || status.key === 'leaves-soon') {
-    return [game.liveBarn ? liveBarnLink(h, watchUrl(game), { class: 'btn btn-primary btn-small' }) : null, link('Import files', `${page}#download`), change];
+    return [game.liveBarn ? liveBarnLink(h, watchUrl(game), { class: 'btn btn-primary btn-small' }) : null, link('Import files', `${page}#download`), change, folderLink(game)];
   }
   if (status.key === 'no-link') {
-    return [h('button', { type: 'button', class: 'btn btn-small', onclick: () => openPicker(game) }, 'Pick rink'), link('Import files', page)];
+    return [h('button', { type: 'button', class: 'btn btn-small', onclick: () => openPicker(game) }, 'Pick rink'), link('Import files', page), folderLink(game)];
   }
-  if (status.key === 'today') return [h('a', { class: 'btn btn-small', href: page }, 'Import files'), lb];
-  if (status.key === 'expired') return h('a', { class: 'btn btn-small', href: page }, 'Import files');
+  if (status.key === 'today') return [h('a', { class: 'btn btn-small', href: page }, 'Import files'), lb, folderLink(game)];
+  if (status.key === 'expired') return [h('a', { class: 'btn btn-small', href: page }, 'Import files'), folderLink(game)];
   return null;
 }
 
