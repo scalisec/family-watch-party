@@ -131,7 +131,7 @@ function renderKidFilter() {
 
 const PILL = {
   downloaded: 'pill-good', ready: 'pill-info', 'leaves-soon': 'pill-work', today: 'pill-none',
-  'no-link': 'pill-work', expired: 'pill-bad', upcoming: 'pill-none',
+  'no-link': 'pill-work', expired: 'pill-bad', upcoming: 'pill-none', none: 'pill-none',
 };
 
 function soon(what) {
@@ -156,6 +156,7 @@ function actionFor(game, status) {
   if (status.key === 'no-link') {
     return [h('button', { type: 'button', class: 'btn btn-small', onclick: () => openPicker(game) }, 'Pick rink'), link('Import files', page), folderLink(game)];
   }
+  if (status.key === 'none') return h('button', { type: 'button', class: 'linkish small action-link', title: 'Pick a rink, or take the No LiveBarn mark off', onclick: () => openPicker(game) }, 'Has LiveBarn?');
   if (status.key === 'today') return [h('a', { class: 'btn btn-small', href: page }, 'Import files'), lb, folderLink(game)];
   if (status.key === 'expired') return [h('a', { class: 'btn btn-small', href: page }, 'Import files'), folderLink(game)];
   return null;

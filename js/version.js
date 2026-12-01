@@ -1,8 +1,9 @@
 // The app's version and release history (newest first). Keep VERSION, package.json,
 // version.json and each page's byline in step: the tests check they match.
-export const VERSION = '0.16.3';
+export const VERSION = '0.17.0';
 
 export const RELEASES = [
+  { version: '0.17.0', date: '2026-12-01', notes: ['No LiveBarn at this rink: in the Pick rink window, mark a rink you\'ve checked has no LiveBarn. Its games (and any later ones there) show Not available, with no download buttons or Pick rink, and leave the Needs you note.', 'Changed your mind? Press Has LiveBarn? on the game, then It has LiveBarn after all.'] },
   { version: '0.16.3', date: '2026-12-01', notes: ['Create folder on each played game in the Games list (Chrome on the PC): makes just that game\'s folder on this PC, named like yours, or tells you it\'s already there.'] },
   { version: '0.16.2', date: '2026-12-01', notes: ['New "Game folders on this PC" card on the Games page (Chrome on the PC): choose the folder that already holds each kid\'s games, then press Create folders for new games.'] },
   { version: '0.16.1', date: '2026-11-28', notes: ['Game folders on this PC now go in each kid\'s own team folder (picked once in Settings), named like yours: "2026-11-29 - Bulldogs vs. Waterloo Wolves", and tournament games inside "Milton Early Bird - September 18, 2026".', 'Folders you already have are recognized (same date and opponent, your spelling) and left alone, so nothing is duplicated.', 'Settings: the team name used in folder names, for each kid.'] },

@@ -98,6 +98,7 @@ export function videoStatus(game, now, downloaded = new Set()) {
   const ageMs = now - game.startMs;
   if (downloaded.has(game.id)) return { key: 'downloaded', label: 'Downloaded', detail: '' };
   if (ageMs < 0) return { key: 'upcoming', label: 'Upcoming', detail: '' };
+  if (game.noLiveBarn) return { key: 'none', label: 'Not available', detail: 'No LiveBarn at this rink' };
   if (ageMs < 3 * 60 * 60 * 1000) return { key: 'today', label: 'After the game', detail: 'Ready about 30 minutes after the final buzzer' };
 
   const leavesMs = game.startMs + LIVEBARN_KEEP_DAYS * DAY;

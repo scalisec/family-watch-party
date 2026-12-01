@@ -114,3 +114,31 @@ test('record adds up final games', () => {
   assert.equal(r.w + r.l + r.t, finals.length);
   assert.equal(r.gf, finals.reduce((s, g) => s + g.result.us, 0));
 });
+
+// ---------- 0.17.0: rinks with no LiveBarn ----------
+import { withRinks as withRinks170, setNoLiveBarn as setNoLB, setRink as setRink170 } from '../js/rinks.js';
+import { videoStatus as vs170, summarize as sum170 } from '../js/games.js';
+import { normalizeRecord as norm170 } from '../js/library.js';
+
+test('a rink marked as having no LiveBarn shows its games as Not available', () => {
+  const now = Date.parse('2026-12-01T18:00:00-05:00');
+  const g1 = { id: 'grace-1', venue: 'Cayuga Memorial Arena', rink: 'Cayuga Memorial Arena', date: '2026-11-28', time: '16:00', startMs: Date.parse('2026-11-28T16:00:00-05:00'), liveBarn: null };
+  const g2 = { ...g1, id: 'grace-2', venue: ' cayuga memorial arena ', date: '2026-12-20', startMs: Date.parse('2026-12-20T16:00:00-05:00') };
+  const other = { ...g1, id: 'grace-3', venue: 'Haldimand County Caledonia Centre' };
+  const linked = { ...g1, id: 'grace-4', liveBarn: { surfaceId: '123', date: '2026-11-28', time: '16:00' } };
+  const rec = norm170(setNoLB({ version: 1, games: {} }, g1, true));
+  const [a, b, c, d] = withRinks170([g1, g2, other, linked], rec);
+  assert.equal(a.noLiveBarn, true);
+  assert.equal(b.noLiveBarn, true, 'later games at the same rink too');
+  assert.ok(!c.noLiveBarn, 'other rinks untouched');
+  assert.ok(!d.noLiveBarn, "the schedule's own link wins");
+  assert.equal(vs170(a, now).key, 'none');
+  assert.equal(vs170(a, now).label, 'Not available');
+  assert.equal(vs170(b, now).key, 'upcoming');
+  assert.equal(sum170([a, c], now).noLink, 1, 'not counted in Needs you');
+  // a rink picked for one game still wins
+  const picked = withRinks170([g1], setRink170(rec, ['grace-1'], { surfaceId: '999', name: 'X' }))[0];
+  assert.equal(picked.liveBarn.surfaceId, '999');
+  // and the mark comes off
+  assert.ok(!withRinks170([g1], setNoLB(rec, g1, false))[0].noLiveBarn);
+});

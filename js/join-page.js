@@ -395,8 +395,10 @@ function renderLinks() {
   const items = [];
   if (g.liveBarn && played) items.push(liveBarnLink(h, watchUrl(g), { class: 'btn btn-small' }));
   if (g.liveBarn && g.liveBarn.picked) items.push(h('button', { type: 'button', class: 'btn btn-small', onclick: openPicker }, `Change rink (LiveBarn #${g.liveBarn.surfaceId})`));
-  if (!g.liveBarn) items.push(h('button', { type: 'button', class: 'btn btn-small', onclick: openPicker }, 'Pick the LiveBarn rink'));
-  if (played && !done) {
+  if (g.noLiveBarn) {
+    items.push(h('span', { class: 'pill pill-none' }, 'Not available: no LiveBarn at this rink'), h('button', { type: 'button', class: 'linkish small', onclick: openPicker }, 'Has LiveBarn?'));
+  } else if (!g.liveBarn) items.push(h('button', { type: 'button', class: 'btn btn-small', onclick: openPicker }, 'Pick the LiveBarn rink'));
+  if (played && !done && !g.noLiveBarn) {
     const onList = Boolean((state.record.toDownload || {})[g.id]);
     items.push(h('button', { type: 'button', class: 'btn btn-small', disabled: state.todoBusy, onclick: toggleToDownload }, onList ? '✓ On your To-download list' : '＋ Add to To-download list'));
   }

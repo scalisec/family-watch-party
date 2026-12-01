@@ -88,13 +88,27 @@ export function clearRink(record, gameId, now = new Date().toISOString()) {
   return { ...record, updatedAt: now, rinks };
 }
 
-// Games with a picked rink get a LiveBarn link (the schedule's own link always wins).
+// ---------- rinks with no LiveBarn (0.17.0) ----------
+// Marked once per rink, so every game there, now and later, shows Not available. A game with no rink name is marked on its own.
+export const noLiveBarnKey = (game) => rinkKey(game.venue) || `game:${game.id}`;
+
+export function setNoLiveBarn(record, game, on, now = new Date().toISOString()) {
+  const marks = { ...(record.noLiveBarn || {}) };
+  const key = noLiveBarnKey(game);
+  if (on) marks[key] = { venue: game.rink || game.venue || '', markedAt: now }; else delete marks[key];
+  return { ...record, updatedAt: now, noLiveBarn: marks };
+}
+
+// Games with a picked rink get a LiveBarn link (the schedule's own link always wins). Games at a rink marked
+// as having no LiveBarn get noLiveBarn: true (a link in the schedule, or a rink picked for that game, still wins).
 export function withRinks(games, record) {
   const rinks = (record && record.rinks) || {};
+  const marks = (record && record.noLiveBarn) || {};
   return games.map((g) => {
     const pick = rinks[g.id];
-    if (g.liveBarn || !pick) return g;
-    return { ...g, liveBarn: { surfaceId: pick.surfaceId, date: g.date, time: windowStart(g.time), picked: true, name: pick.name } };
+    if (g.liveBarn) return g;
+    if (pick) return { ...g, liveBarn: { surfaceId: pick.surfaceId, date: g.date, time: windowStart(g.time), picked: true, name: pick.name } };
+    return marks[noLiveBarnKey(g)] ? { ...g, noLiveBarn: true } : g;
   });
 }
 

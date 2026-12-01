@@ -5,7 +5,7 @@ import { h, toast } from './ui.js';
 import { isConnected } from './google.js';
 import { saveLibrary } from './drive.js';
 import { cacheRecord, loadGoogle } from './data.js';
-import { loadRinkDirectory, suggest, parseRinkInput, setRink, clearRink, sameRinkGames, rinkKey } from './rinks.js';
+import { loadRinkDirectory, suggest, parseRinkInput, setRink, clearRink, sameRinkGames, rinkKey, setNoLiveBarn, noLiveBarnKey } from './rinks.js';
 
 const MAX_LIST = 40;
 
@@ -31,6 +31,14 @@ export async function pickRink({ game, games, record, library }) {
   const saveBtn = h('button', { type: 'button', class: 'btn btn-primary', disabled: true }, 'Save rink');
   const cancelBtn = h('button', { type: 'button', class: 'btn' }, 'Cancel');
   const removeBtn = current ? h('button', { type: 'button', class: 'btn' }, 'Remove the rink') : null;
+  // 0.17.0: a rink with no LiveBarn at all, marked once so its games show Not available
+  const marked = Boolean((record.noLiveBarn || {})[noLiveBarnKey(game)]);
+  const where = game.rink || game.venue || 'this rink';
+  const sameRink = rinkKey(game.venue) ? games.filter((g) => rinkKey(g.venue) === rinkKey(game.venue) && !g.liveBarn) : [game];
+  const noneBtn = h('button', { type: 'button', class: 'btn' }, marked ? 'It has LiveBarn after all' : 'No LiveBarn at this rink');
+  const noneNote = h('p', { class: 'small muted' }, marked
+    ? `${where} is marked as having no LiveBarn, so its games show Not available. Pick its rink above, or press It has LiveBarn after all.`
+    : `Checked and ${where} has no LiveBarn? Press No LiveBarn at this rink: its games (${sameRink.length} now, and any later ones) show Not available, with no download buttons.`);
   const status = h('p', { class: 'small muted', role: 'status' });
 
   const dialog = h('dialog', { class: 'rink-dialog', 'aria-labelledby': 'rinkDialogTitle' },
@@ -40,7 +48,8 @@ export async function pickRink({ game, games, record, library }) {
       search, list,
       h('div', { class: 'stack-tight' }, h('strong', { class: 'small' }, 'Not in the list? Paste the LiveBarn link for this rink'), paste, pasteNote),
       also, status,
-      h('div', { class: 'row dialog-buttons' }, saveBtn, cancelBtn, removeBtn)));
+      h('div', { class: 'row dialog-buttons' }, saveBtn, cancelBtn, removeBtn),
+      h('div', { class: 'stack-tight' }, noneNote, h('div', { class: 'row' }, noneBtn))));
 
   function paintList() {
     const q = search.value.trim().toLowerCase();
@@ -89,6 +98,7 @@ export async function pickRink({ game, games, record, library }) {
     saveBtn.addEventListener('click', () => resolve({ kind: 'save' }));
     cancelBtn.addEventListener('click', () => resolve(null));
     if (removeBtn) removeBtn.addEventListener('click', () => resolve({ kind: 'remove' }));
+    noneBtn.addEventListener('click', () => resolve({ kind: marked ? 'unmark' : 'none' }));
     dialog.addEventListener('cancel', () => resolve(null));
   });
   if (!answer) { dialog.close(); dialog.remove(); return null; }
@@ -105,6 +115,8 @@ export async function pickRink({ game, games, record, library }) {
     }
     let next;
     if (answer.kind === 'remove') next = clearRink(record, game.id);
+    else if (answer.kind === 'none') next = setNoLiveBarn(clearRink(record, game.id), game, true);
+    else if (answer.kind === 'unmark') next = setNoLiveBarn(record, game, false);
     else {
       const ids = [game.id, ...(alsoBox.checked ? others.map((g) => g.id) : [])];
       next = setRink(record, ids, chosen);
@@ -114,7 +126,10 @@ export async function pickRink({ game, games, record, library }) {
     dialog.close();
     dialog.remove();
     const count = answer.kind === 'remove' ? 0 : 1 + (alsoBox.checked ? others.length : 0);
-    toast(answer.kind === 'remove' ? 'Rink removed.' : `Rink saved for ${count} game${count === 1 ? '' : 's'}.`);
+    toast(answer.kind === 'remove' ? 'Rink removed.'
+      : answer.kind === 'none' ? `${where}: no LiveBarn. Its games now show Not available.`
+        : answer.kind === 'unmark' ? `${where} is no longer marked. Pick its LiveBarn rink when you're ready.`
+          : `Rink saved for ${count} game${count === 1 ? '' : 's'}.`);
     return { record: next, library: saved };
   } catch (err) {
     status.textContent = `Couldn't save: ${err.message}`;
