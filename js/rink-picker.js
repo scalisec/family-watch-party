@@ -37,19 +37,19 @@ export async function pickRink({ game, games, record, library }) {
   const sameRink = rinkKey(game.venue) ? games.filter((g) => rinkKey(g.venue) === rinkKey(game.venue) && !g.liveBarn) : [game];
   const noneBtn = h('button', { type: 'button', class: 'btn' }, marked ? 'It has LiveBarn after all' : 'No LiveBarn at this rink');
   const noneNote = h('p', { class: 'small muted' }, marked
-    ? `${where} is marked as having no LiveBarn, so its games show Not available. Pick its rink above, or press It has LiveBarn after all.`
-    : `Checked and ${where} has no LiveBarn? Press No LiveBarn at this rink: its games (${sameRink.length} now, and any later ones) show Not available, with no download buttons.`);
+    ? `${where} is marked as having no LiveBarn, so its games show Not available. Pick its rink below, or press It has LiveBarn after all.`
+    : `Checked and ${where} has no LiveBarn? Mark it, and its games (${sameRink.length} now, and any later ones) show Not available.`);
   const status = h('p', { class: 'small muted', role: 'status' });
 
   const dialog = h('dialog', { class: 'rink-dialog', 'aria-labelledby': 'rinkDialogTitle' },
     h('div', { class: 'stack' },
       h('h2', { id: 'rinkDialogTitle' }, 'Pick the LiveBarn rink'),
       h('p', { class: 'muted' }, `${dayLabel(game.date)} · ${game.kid} · ${game.opponentLabel}${game.rink ? ` · at ${game.rink}` : ''}`),
+      h('div', { class: 'no-lb-box' }, noneNote, noneBtn),
       search, list,
       h('div', { class: 'stack-tight' }, h('strong', { class: 'small' }, 'Not in the list? Paste the LiveBarn link for this rink'), paste, pasteNote),
       also, status,
-      h('div', { class: 'row dialog-buttons' }, saveBtn, cancelBtn, removeBtn),
-      h('div', { class: 'stack-tight' }, noneNote, h('div', { class: 'row' }, noneBtn))));
+      h('div', { class: 'row dialog-buttons' }, saveBtn, cancelBtn, removeBtn)));
 
   function paintList() {
     const q = search.value.trim().toLowerCase();
