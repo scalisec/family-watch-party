@@ -1,8 +1,9 @@
 // The app's version and release history (newest first). Keep VERSION, package.json,
 // version.json and each page's byline in step: the tests check they match.
-export const VERSION = '0.16.1';
+export const VERSION = '0.16.2';
 
 export const RELEASES = [
+  { version: '0.16.2', date: '2026-12-01', notes: ['New "Game folders on this PC" card on the Games page (Chrome on the PC): choose the folder that already holds each kid\'s games, then press Create folders for new games.'] },
   { version: '0.16.1', date: '2026-11-28', notes: ['Game folders on this PC now go in each kid\'s own team folder (picked once in Settings), named like yours: "2026-11-29 - Bulldogs vs. Waterloo Wolves", and tournament games inside "Milton Early Bird - September 18, 2026".', 'Folders you already have are recognized (same date and opponent, your spelling) and left alone, so nothing is duplicated.', 'Settings: the team name used in folder names, for each kid.'] },
   { version: '0.16.0', date: '2026-11-28', notes: ['Make game folders on this PC (Games page, Ready to download): one press makes a folder for every played game not yet in Drive, for both kids, laid out like Drive (Family Hockey › kid › team › game). You pick where once; press it again any time, existing folders are left alone.', 'Pick files on a game opens in that game\'s folder on this PC.', 'Settings › Downloads from LiveBarn shows, changes or forgets the folder.'] },
   { version: '0.15.4', date: '2026-11-28', notes: ['The Download from LiveBarn guide card is gone from the game page. Open in LiveBarn and ＋ Add to To-download list are now at the top of the game, next to Change rink.', 'On the Games list, a game ready to download shows Open in LiveBarn and Import files.'] },

@@ -1,5 +1,5 @@
 import { liveBarnLink } from './livebarn-tab.js';
-import { pcFoldersSupported, pcTeamFolderName, teamsWithFolders, makeGameFolders } from './pc-folders.js';
+import { pcFoldersSupported, pcTeamFolderName, teamsWithFolders, makeGameFolders, choosePcTeamFolder } from './pc-folders.js';
 import { TEAMS, DATA_BASE } from './config.js';
 import { videoStatus, splitGames, summarize, dayLabel, timeLabel } from './games.js';
 import { downloadedIds, gameSummary, totals } from './library.js';
@@ -46,26 +46,43 @@ async function toggleList(game) {
 }
 
 // ---------- game folders on this PC (0.16) ----------
+async function paintPcCard() {
+  if (!pcFoldersSupported()) return;      // Chrome or Edge on a computer only
+  $('pcCard').hidden = false;
+  const rows = [];
+  let picked = 0;
+  for (const t of teamsWithFolders()) {
+    const name = await pcTeamFolderName(t.key);
+    if (name) picked += 1;
+    rows.push(h('li', { class: 'pc-kid' },
+      h('span', { class: 'grow' }, h('strong', {}, `${t.kid} · ${t.label}`),
+        h('span', { class: `small block ${name ? '' : 'muted'}` }, name ? `Folder: ${name}` : 'No folder picked yet')),
+      h('button', { type: 'button', class: name ? 'btn btn-small' : 'btn btn-primary', onclick: () => chooseFolder(t) }, name ? 'Change folder' : `Choose ${t.kid}'s folder`)));
+  }
+  $('pcKids').replaceChildren(...rows);
+  $('makeFolders').disabled = !picked;
+  $('makeFolders').title = picked ? '' : 'Choose a folder first';
+}
+
+async function chooseFolder(t) {
+  toast(`Pick the folder that holds ${t.kid}'s games (for example Desktop › ${t.kid === 'Lucas' ? 'U10 Bulldogs Blue' : 'U13B Barracudas 2026'}), then choose Edit files when Chrome asks.`, 8000);
+  try { const n = await choosePcTeamFolder(t.key); if (n) toast(`${t.kid}'s game folders go in ${n}.`); } catch (e) { toast(`Couldn't use that folder: ${e.message}`, 8000); }
+  paintPcCard();
+}
+
 async function makeFolders() {
   const btn = $('makeFolders');
   btn.disabled = true;
   try {
-    const named = [];
-    for (const t of teamsWithFolders()) if (await pcTeamFolderName(t.key)) named.push(t.kid);
-    if (!named.length) {
-      toast('First pick each kid\'s team folder on this PC (for example Desktop › U10 Bulldogs Blue) in Settings › Downloads from LiveBarn.', 9000);
-      location.href = 'settings.html#pcFolders';
-      return;
-    }
     const out = await makeGameFolders(state.toFolder || [], games());
-    const parts = [out.made ? `Made ${out.made} game folder${out.made === 1 ? '' : 's'}` : 'No new folders needed', out.existed ? `${out.existed} already there` : ''].filter(Boolean).join(' · ');
-    const note = `${parts}, for the played games not yet in Drive.${out.missing.length ? ` No folder for ${out.missing.join(' and ')}: pick it in Settings (or allow editing when Chrome asks).` : ''}`;
+    const parts = [out.made ? `Created ${out.made} game folder${out.made === 1 ? '' : 's'}` : 'No new folders needed', out.existed ? `${out.existed} already there` : ''].filter(Boolean).join(' · ');
+    const note = `${parts}.${out.missing.length ? ` No folder for ${out.missing.join(' and ')}: choose one above (or choose Edit files when Chrome asks).` : ''}`;
     $('foldersNote').textContent = note;
     $('foldersNote').hidden = false;
     toast(note, 8000);
   } catch (e) {
-    toast(`Couldn't make the folders: ${e.message}`, 8000);
-  } finally { btn.disabled = false; }
+    toast(`Couldn't create the folders: ${e.message}`, 8000);
+  } finally { paintPcCard(); }
 }
 
 function renderTodo(all) {
@@ -256,7 +273,6 @@ function render() {
   $('readyValue').textContent = s.ready ? `${s.ready} game${s.ready === 1 ? '' : 's'}` : 'Nothing waiting';
   const ready = mine.filter((g) => ['ready', 'leaves-soon'].includes(videoStatus(g, now, downloaded).key)).sort((a, b) => a.startMs - b.startMs);
   state.toFolder = all.filter((g) => ['ready', 'leaves-soon', 'no-link'].includes(videoStatus(g, now, downloaded).key));
-  $('makeFolders').hidden = !pcFoldersSupported() || !state.toFolder.length;
   $('nextGuide').hidden = !ready.length;
   if (ready.length) {
     $('nextGuide').href = `join.html?game=${encodeURIComponent(ready[0].id)}#download`;
@@ -297,6 +313,7 @@ async function start() {
   render();
   onBookChange(() => render());
   $('makeFolders').addEventListener('click', makeFolders);
+  paintPcCard();
   try {
     const league = await loadLeague();
     state.league = league.games;

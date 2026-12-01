@@ -115,3 +115,12 @@ table.games td { padding: 10px 8px; border-top: 1px solid var(--line); vertical-
 .todo-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
 .chip-x { background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; min-width: 28px; min-height: 28px; border-radius: 999px; }
 .chip-x:hover { color: var(--ink); }
+
+/* 0.16.2: game folders on this PC */
+.pc-card { border-color: var(--accent); }
+.pc-head { align-items: flex-start; gap: 16px; }
+.pc-head h2 { margin: 0 0 4px; }
+.btn-big { min-height: 48px; padding: 0 22px; font-size: 16px; }
+.pc-kids { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.pc-kid { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.pc-kid .block { display: block; }

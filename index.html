@@ -20,7 +20,7 @@
       <img class="app-icon" src="icons/logo.svg" alt="" width="40" height="40">
       <span>
         <span class="app-name">Family Watch Party</span>
-        <span class="byline">BY BENCH BOSS LABS · V0.16.1</span>
+        <span class="byline">BY BENCH BOSS LABS · V0.16.2</span>
       </span>
     </a>
     <nav class="main-nav" aria-label="Main">
@@ -54,11 +54,21 @@
         <h2 id="ready-h" class="card-label">Ready to download</h2>
         <strong id="readyValue" class="stat">—</strong>
         <span id="readyNote" class="small muted"></span>
-        <div class="row"><a id="nextGuide" class="btn btn-primary" hidden>Open the oldest game to download</a>
-          <button id="makeFolders" class="btn" type="button" hidden>Make game folders on this PC</button></div>
-        <span id="foldersNote" class="small muted" hidden></span>
+        <div class="row"><a id="nextGuide" class="btn btn-primary" hidden>Open the oldest game to download</a></div>
       </section>
     </div>
+
+    <section id="pcCard" class="card pc-card" aria-labelledby="pc-h" hidden>
+      <div class="row pc-head">
+        <div class="grow">
+          <h2 id="pc-h">Game folders on this PC</h2>
+          <p class="small muted">Pick the folder that already holds each kid's games once. Then one press adds a folder for every new game, named like yours (<code>2026-11-29 - Bulldogs vs. Waterloo Wolves</code>; tournament games inside the tournament's folder). Folders already there are left alone.</p>
+        </div>
+        <button id="makeFolders" class="btn btn-primary btn-big" type="button">Create folders for new games</button>
+      </div>
+      <ul id="pcKids" class="pc-kids"></ul>
+      <p id="foldersNote" class="small" role="status" hidden></p>
+    </section>
 
     <p id="googleNote" class="needs-you" role="status" hidden></p>
 
