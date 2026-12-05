@@ -2,7 +2,7 @@
 // then upload one full-game file per camera view (and clips as they are) to Drive.
 import { TEAMS } from './config.js';
 import { dayLabel, timeLabel } from './games.js';
-import { parseVideoFileName, matchFile, viewFromSize, kindFor } from './import-match.js';
+import { parseVideoFileName, matchFile, viewFromSize, viewFromName, kindFor } from './import-match.js';
 import { alreadyImported, downloadedIds, joinedFile, partsByView } from './library.js';
 import { $, h, toast, formatBytes, formatDuration, driveFolderLink, readMeta, pickVideoFiles } from './ui.js';
 import { isConnected, NotConnectedError } from './google.js';
@@ -45,9 +45,10 @@ async function addFiles(fileList) {
   render();
   for (const row of state.rows.filter((r) => r.state === 'reading')) {
     row.meta = await readMeta(row.file);
-    row.view = viewFromSize(row.meta.width, row.meta.height) || 'Video';
+    row.view = viewFromName(row.file.name) || viewFromSize(row.meta.width, row.meta.height) || 'Video';
     row.kind = kindFor(row.parsed, row.meta.duration);
-    const m = row.kind === 'full' ? matchFile(row.parsed, state.games) : { game: null, confidence: 'none', reason: 'Clip: pick the game it belongs to.' };
+    let m = row.kind === 'full' ? matchFile(row.parsed, state.games) : { game: null, confidence: 'none', reason: 'Clip: pick the game it belongs to.' };
+    if (row.view === 'YouTube' && !m.game) m = { ...m, reason: row.kind === 'full' ? 'YouTube video: pick the game it belongs to.' : 'YouTube clip: pick the game it belongs to.' };
     row.gameId = m.game ? m.game.id : '';
     row.confidence = m.confidence;
     row.reason = m.reason;

@@ -53,6 +53,13 @@ export function matchFile(parsed, games) {
   return { game: best.g, confidence: 'low', reason: 'Two games fit this time: check it.' };
 }
 
+// Videos saved by the YouTube to MP3 + Video app on the PC end in "[YouTube]"
+// (for example a parent's XbotGo recording posted to YouTube). They get their own view,
+// so a 1080p YouTube file isn't mistaken for LiveBarn's AUTO view.
+export function viewFromName(name) {
+  return /\[YouTube\](?: \(\d+\))?\.(mp4|m4v|mov)$/i.test(String(name || '')) ? 'YouTube' : '';
+}
+
 // PANO files are 3840×1920 (wider than tall by 2:1); AUTO files are 1280×720.
 export function viewFromSize(width, height) {
   if (!width || !height) return '';

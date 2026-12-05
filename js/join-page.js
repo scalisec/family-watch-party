@@ -5,7 +5,7 @@ import { gameFolderHandle } from './pc-folders.js';
 import { TEAMS } from './config.js';
 import { dayLabel, timeLabel } from './games.js';
 import { partsByView, joinedFile, setMarks, clockSec, alreadyImported, folderPath, scheduleMarks, setToDownload, downloadedIds } from './library.js';
-import { parseVideoFileName, viewFromSize, kindFor } from './import-match.js';
+import { parseVideoFileName, viewFromSize, viewFromName, kindFor } from './import-match.js';
 import { $, h, toast, formatBytes, formatDuration, driveFolderLink, readMeta, pickVideoFiles, readSaved } from './ui.js';
 import { isConnected, NotConnectedError } from './google.js';
 import { setupHeader } from './header.js';
@@ -23,7 +23,7 @@ import { pickRink } from './rink-picker.js';
 import { setupSummary } from './game-summary.js';
 
 const gameId = new URLSearchParams(location.search).get('game') || '';
-const VIEWS = ['PANO', 'AUTO', 'Video'];
+const VIEWS = ['PANO', 'AUTO', 'YouTube', 'Video'];
 
 const state = {
   game: null,
@@ -134,7 +134,7 @@ async function pickFiles(fileList) {
     const meta = await readMeta(f.file);
     f.reading = false;
     f.duration = meta.duration || null;
-    f.view = viewFromSize(meta.width, meta.height) || 'Video';
+    f.view = viewFromName(f.file.name) || viewFromSize(meta.width, meta.height) || 'Video';
     f.kind = kindFor(f.parsed, meta.duration);
     f.blocked = blockReason(f);
   }
